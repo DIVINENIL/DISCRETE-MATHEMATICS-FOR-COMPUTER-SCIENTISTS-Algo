@@ -4,32 +4,45 @@ import prim
 # ==========================================
 # 1. ส่วนรับข้อมูล (Input)
 # ==========================================
-def load_graph_from_file(filename):
-    """อ่านข้อมูลกราฟไม่มีทิศทางที่มีน้ำหนักจากไฟล์ข้อความ (.txt)"""
-    with open(filename, 'r', encoding='utf-8') as f:
-        lines = [line.strip() for line in f if line.strip()]
-
-    if not lines:
-        raise ValueError("ไฟล์ข้อมูลว่างเปล่า")
-
-    # บรรทัดแรก: N (จำนวนจุดยอด) และ M (จำนวนเส้นเชื่อม)
+def parse_graph_lines(lines):
+    """แปลงรายการข้อความบรรทัด N M และ u v w ให้เป็นโครงสร้างกราฟ"""
     first_line = lines[0].split()
     num_nodes = int(first_line[0])
     num_edges = int(first_line[1])
 
-    # สร้างโครงสร้างกราฟทั้งแบบ Adjacency List (สำหรับ Prim) และ Edge List (สำหรับ Kruskal)
-    adj = {i: [] for i in range(num_nodes)}
+    adj_list = {i: [] for i in range(num_nodes)}
     edges = []
 
-    # อ่านข้อมูลเส้นเชื่อม M บรรทัดถัดไป (u v w)
     for i in range(1, num_edges + 1):
         u, v, w = map(int, lines[i].split())
-        # กราฟไม่มีทิศทาง (Undirected) จึงเชื่อมทั้งไปและกลับ
-        adj[u].append((v, w))
-        adj[v].append((u, w))
+        adj_list[u].append((w, v))
+        adj_list[v].append((w, u))
         edges.append((u, v, w))
 
-    return num_nodes, num_edges, adj, edges
+    return num_nodes, num_edges, adj_list, edges
+
+
+def load_graph_from_file(filename):
+    """วิธีที่ 1: อ่านกราฟจากไฟล์ข้อความ (.txt) ตามข้อกำหนดหลักของโจทย์"""
+    with open(filename, 'r', encoding='utf-8') as f:
+        lines = [line.strip() for line in f if line.strip()]
+    if not lines:
+        raise ValueError("ไฟล์ข้อมูลว่างเปล่า")
+    return parse_graph_lines(lines)
+
+
+def input_graph_manually():
+    """วิธีที่ 2: รับข้อมูลกราฟผ่านคีย์บอร์ด (input) โดยตรง"""
+    print("\nป้อนข้อมูลกราฟ (บรรทัดแรก N M ตามด้วย u v w จำนวน M บรรทัด):")
+    first_line = input().strip()
+    num_nodes, num_edges = map(int, first_line.split())
+    
+    lines = [first_line]
+    for _ in range(num_edges):
+        edge_line = input().strip()
+        lines.append(edge_line)
+        
+    return parse_graph_lines(lines)
 
 
 # ==========================================
@@ -48,16 +61,27 @@ def display_mst_result(algo_name, mst_edges, total_weight):
 # ==========================================
 def main():
     print("=== โปรแกรมประมวลผลกราฟ CSS113 ===")
-    filename = input("ระบุชื่อไฟล์ข้อมูลกราฟ (เช่น test1.txt): ").strip()
+    print("เลือกรูปแบบการนำเข้าข้อมูลกราฟ:")
+    print("1. อ่านจากไฟล์ข้อความ (.txt)")
+    print("2. ป้อนข้อมูลกราฟผ่านคีย์บอร์ดโดยตรง")
+    input_mode = input("เลือกวิธีนำเข้าข้อมูล (1-2): ").strip()
 
     try:
-        num_nodes, num_edges, adj, edges = load_graph_from_file(filename)
+        if input_mode == '1':
+            filename = input("ระบุชื่อไฟล์ข้อมูลกราฟ (เช่น test1.txt): ").strip()
+            num_nodes, num_edges, adj_list, edges = load_graph_from_file(filename)
+        elif input_mode == '2':
+            num_nodes, num_edges, adj_list, edges = input_graph_manually()
+        else:
+            print("ตัวเลือกไม่ถูกต้อง")
+            return
+
         print(f"โหลดข้อมูลสำเร็จ: จำนวนจุดยอด (N) = {num_nodes}, จำนวนเส้นเชื่อม (M) = {num_edges}")
     except FileNotFoundError:
-        print(f"ไม่พบไฟล์ '{filename}' กรุณาตรวจสอบชื่อไฟล์และตำแหน่งที่เก็บ")
+        print("ไม่พบไฟล์ที่ระบุ กรุณาตรวจสอบชื่อไฟล์")
         return
     except Exception as e:
-        print(f"เกิดข้อผิดพลาดในการอ่านไฟล์: {e}")
+        print(f"รูปแบบข้อมูลไม่ถูกต้อง: {e}")
         return
 
     while True:
@@ -70,13 +94,11 @@ def main():
 
         if choice == '1':
             start_node = int(input(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): "))
-            # เรียกใช้ฟังก์ชันจากไฟล์ prim.py (ปรับชื่อฟังก์ชันและพารามิเตอร์ให้ตรงกับไฟล์ของเพื่อน)
-            mst_edges, total_weight = prim.prim(num_nodes, adj, start_node)
+            mst_edges, total_weight = prim.prim_mst(num_nodes, adj_list, start_node)
             display_mst_result("Prim's Algorithm", mst_edges, total_weight)
 
         elif choice == '2':
-            # เรียกใช้ฟังก์ชันจากไฟล์ kruskal.py (ปรับชื่อฟังก์ชันและพารามิเตอร์ให้ตรงกับไฟล์ของเพื่อน)
-            mst_edges, total_weight = kruskal.kruskal(num_nodes, edges)
+            mst_edges, total_weight = kruskal.kruskal_mst(num_nodes, edges)
             display_mst_result("Kruskal's Algorithm", mst_edges, total_weight)
 
         elif choice == '0':
