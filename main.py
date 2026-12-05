@@ -1,5 +1,7 @@
 import kruskal
 import prim
+import dfs_bfs
+import dijkstra
 
 # ==========================================
 # 1. ส่วนรับข้อมูล (Input)
@@ -56,6 +58,26 @@ def display_mst_result(algo_name, mst_edges, total_weight):
     print(f"น้ำหนักรวมของ MST = {total_weight}")
 
 
+def display_search_result(algo_name, order, tree_edges):
+    print(f"\n--- ผลลัพธ์ของ {algo_name} ---")
+    print("ชื่อวิธี    :", algo_name)
+    print("ลำดับเยี่ยมชม:", " -> ".join(str(x) for x in order))
+    print("เส้นเชื่อมของต้นไม้จากการค้นหา:")
+    for u, v in tree_edges:
+        print(f"  ({u}, {v})")
+
+
+def display_shortest_path(src, dst, path, total_weight):
+    print("\n--- ผลลัพธ์ของ Dijkstra ---")
+    if path is None:
+        print(f"ไม่มีเส้นทางจาก {src} ไป {dst}")
+        return
+    print("ต้นทาง     :", src)
+    print("ปลายทาง    :", dst)
+    print("เส้นทาง     :", " -> ".join(str(x) for x in path))
+    print("น้ำหนักรวม  :", total_weight)
+
+
 # ==========================================
 # 3. ส่วนควบคุมการทำงานหลักและเมนู (Main)
 # ==========================================
@@ -88,9 +110,11 @@ def main():
         print("\nเลือกอัลกอริทึมที่ต้องการรัน:")
         print("1. Prim's Algorithm (ต้องระบุจุดยอดเริ่มต้น)")
         print("2. Kruskal's Algorithm (ไม่ต้องระบุจุดเริ่มต้น)")
+        print("3. DFS และ BFS (ต้องระบุจุดยอดเริ่มต้น)")
+        print("4. Dijkstra (ต้องระบุต้นทางและปลายทาง)")
         print("0. ออกจากโปรแกรม")
 
-        choice = input("เลือกเมนู (0-2): ").strip()
+        choice = input("เลือกเมนู (0-4): ").strip()
 
         if choice == '1':
             start_node = int(input(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): "))
@@ -100,6 +124,28 @@ def main():
         elif choice == '2':
             mst_edges, total_weight = kruskal.kruskal_mst(num_nodes, edges)
             display_mst_result("Kruskal's Algorithm", mst_edges, total_weight)
+
+        elif choice == '3':
+            start_node = int(input(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): "))
+            if not (0 <= start_node < num_nodes):
+                print("จุดยอดไม่ถูกต้อง")
+                continue
+
+            order, tree_edges = dfs_bfs.dfs(num_nodes, adj_list, start_node)
+            display_search_result("DFS", order, tree_edges)
+
+            order, tree_edges = dfs_bfs.bfs(num_nodes, adj_list, start_node)
+            display_search_result("BFS", order, tree_edges)
+
+        elif choice == '4':
+            src = int(input(f"ระบุต้นทาง (0 ถึง {num_nodes - 1}): "))
+            dst = int(input(f"ระบุปลายทาง (0 ถึง {num_nodes - 1}): "))
+            if not (0 <= src < num_nodes and 0 <= dst < num_nodes):
+                print("จุดยอดไม่ถูกต้อง")
+                continue
+
+            path, total_weight = dijkstra.dijkstra(num_nodes, adj_list, src, dst)
+            display_shortest_path(src, dst, path, total_weight)
 
         elif choice == '0':
             print("จบการทำงานของโปรแกรม")
