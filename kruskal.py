@@ -47,7 +47,7 @@ def kruskal_mst(num_vertices, edges):
 
     # 2. เรียงลำดับเส้นเชื่อมทั้งหมดตามค่าน้ำหนัก (weight) จากน้อยไปมาก
     #    (หากน้ำหนักเท่ากัน Python จะเทียบ u, v ลำดับถัดไปให้อัตโนมัติ)
-    sorted_edges = sorted(edges, key=lambda edge: edge)
+    sorted_edges = sorted(edges, key=lambda edge: (edge[2], edge[0], edge[1]))
 
     # 3. วนลูปพิจารณาเส้นเชื่อมทีละเส้น
     for u, v, weight in sorted_edges:
