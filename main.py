@@ -18,9 +18,6 @@ def parse_graph_tokens(tokens):
     if len(tokens) < 2 + (num_edges * 3):
         raise ValueError(f"จำนวนข้อมูลเส้นเชื่อมไม่ครบตาม M = {num_edges}")
 
-    # โครงสร้างกราฟ:
-    # - adj_list: {u: [(weight, v), ...]} ใช้กับ dfs, bfs, dijkstra, prim
-    # - edges: [(u, v, weight), ...] ใช้กับ kruskal
     adj_list = {i: [] for i in range(num_nodes)}
     edges = []
 
@@ -39,15 +36,27 @@ def parse_graph_tokens(tokens):
 
 
 def load_graph_from_file(filename):
-    """อ่านข้อมูลกราฟจากไฟล์ข้อความ (.txt) รองรับทั้งชื่อไฟล์ตรงๆ และในโฟลเดอร์ Test_Case"""
-    filepath = filename
-    if not os.path.exists(filepath):
-        # ค้นหาในโฟลเดอร์ Test_Case ให้อัตโนมัติหากผู้ใช้พิมพ์แค่ชื่อไฟล์ (เช่น test1.txt)
-        alt_path = os.path.join("Test_Case", filename)
-        if os.path.exists(alt_path):
-            filepath = alt_path
-        else:
-            raise FileNotFoundError(filename)
+    """อ่านข้อมูลกราฟจากไฟล์ข้อความ (.txt) อ้างอิงจากตำแหน่งที่ตั้งของไฟล์ main.py"""
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+
+    # ลำดับการค้นหาไฟล์:
+    # 1. ตาม Path ที่ผู้ใช้พิมพ์ตรงๆ
+    # 2. ในโฟลเดอร์เดียวกับ main.py
+    # 3. ในโฟลเดอร์ Test_Case ที่อยู่ข้างๆ main.py
+    candidates = [
+        filename,
+        os.path.join(base_dir, filename),
+        os.path.join(base_dir, "Test_Case", filename),
+    ]
+
+    filepath = None
+    for path in candidates:
+        if os.path.exists(path):
+            filepath = path
+            break
+
+    if filepath is None:
+        raise FileNotFoundError(filename)
 
     with open(filepath, "r", encoding="utf-8") as f:
         tokens = f.read().split()
@@ -118,72 +127,87 @@ def display_mst_result(algo_name, mst_edges, total_weight):
 # ==========================================
 def main():
     print("=== โปรแกรมประมวลผลกราฟ CSS113 ===")
-    print("เลือกรูปแบบการนำเข้าข้อมูลกราฟ:")
-    print("1. อ่านจากไฟล์ข้อความ (.txt)")
-    print("2. ป้อนข้อมูลกราฟผ่านคีย์บอร์ดโดยตรง")
-    input_mode = input("เลือกวิธีนำเข้าข้อมูล (1-2): ").strip()
 
-    try:
-        if input_mode == "1":
-            filename = input("ระบุชื่อไฟล์ข้อมูลกราฟ (เช่น test1.txt): ").strip()
-            num_nodes, num_edges, adj_list, edges = load_graph_from_file(filename)
-        elif input_mode == "2":
-            num_nodes, num_edges, adj_list, edges = input_graph_manually()
-        else:
-            print("ตัวเลือกไม่ถูกต้อง")
-            return
-
-        print(f"\nโหลดข้อมูลสำเร็จ: จำนวนจุดยอด (N) = {num_nodes}, จำนวนเส้นเชื่อม (M) = {num_edges}")
-    except FileNotFoundError:
-        print("ไม่พบไฟล์ที่ระบุ กรุณาตรวจสอบชื่อไฟล์ในโฟลเดอร์ Test_Case")
-        return
-    except Exception as e:
-        print(f"เกิดข้อผิดพลาดในการอ่านข้อมูล: {e}")
-        return
-
+    # ลูปชั้นนอก: วนถามการนำเข้าข้อมูลกราฟซ้ำได้เรื่อยๆ
     while True:
-        print("\n==========================================")
-        print("เลือกอัลกอริทึมที่ต้องการรัน:")
-        print("1. Depth-First Search (DFS)")
-        print("2. Breadth-First Search (BFS)")
-        print("3. Dijkstra's Algorithm (หาเส้นทางสั้นที่สุด)")
-        print("4. Prim's Algorithm (หา MST)")
-        print("5. Kruskal's Algorithm (หา MST)")
+        print("\n------------------------------------------")
+        print("เลือกรูปแบบการนำเข้าข้อมูลกราฟ:")
+        print("1. อ่านจากไฟล์ข้อความ (.txt)")
+        print("2. ป้อนข้อมูลกราฟผ่านคีย์บอร์ดโดยตรง")
         print("0. ออกจากโปรแกรม")
-        print("==========================================")
+        input_mode = input("เลือกวิธีนำเข้าข้อมูล (0-2): ").strip()
 
-        choice = input("เลือกเมนู (0-5): ").strip()
-
-        if choice == "1":
-            start = get_valid_vertex(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): ", num_nodes)
-            order, tree = dfs_bfs.dfs(num_nodes, adj_list, start)
-            display_traversal_result("Depth-First Search (DFS)", order, tree)
-
-        elif choice == "2":
-            start = get_valid_vertex(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): ", num_nodes)
-            order, tree = dfs_bfs.bfs(num_nodes, adj_list, start)
-            display_traversal_result("Breadth-First Search (BFS)", order, tree)
-
-        elif choice == "3":
-            src = get_valid_vertex(f"ระบุจุดยอดต้นทาง (0 ถึง {num_nodes - 1}): ", num_nodes)
-            dst = get_valid_vertex(f"ระบุจุดยอดปลายทาง (0 ถึง {num_nodes - 1}): ", num_nodes)
-            path, total_weight = dijkstra.dijkstra(num_nodes, adj_list, src, dst)
-            display_dijkstra_result(src, dst, path, total_weight)
-
-        elif choice == "4":
-            start = get_valid_vertex(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): ", num_nodes)
-            mst_edges, total_weight = prim.prim_mst(num_nodes, adj_list, start)
-            display_mst_result("Prim's Algorithm", mst_edges, total_weight)
-
-        elif choice == "5":
-            mst_edges, total_weight = kruskal.kruskal_mst(num_nodes, edges)
-            display_mst_result("Kruskal's Algorithm", mst_edges, total_weight)
-
-        elif choice == "0":
+        if input_mode == "0":
             print("จบการทำงานของโปรแกรม")
             break
-        else:
-            print("เมนูไม่ถูกต้อง กรุณาเลือกเลข 0-5")
+
+        try:
+            if input_mode == "1":
+                filename = input("ระบุชื่อไฟล์ข้อมูลกราฟ (เช่น test1.txt): ").strip()
+                num_nodes, num_edges, adj_list, edges = load_graph_from_file(filename)
+            elif input_mode == "2":
+                num_nodes, num_edges, adj_list, edges = input_graph_manually()
+            else:
+                print("ตัวเลือกไม่ถูกต้อง กรุณาเลือก 0-2 ใหม่")
+                continue
+
+            print(f"\nโหลดข้อมูลสำเร็จ: จำนวนจุดยอด (N) = {num_nodes}, จำนวนเส้นเชื่อม (M) = {num_edges}")
+        except FileNotFoundError:
+            print("ไม่พบไฟล์ที่ระบุ กรุณาตรวจสอบชื่อไฟล์ในโฟลเดอร์ Test_Case แล้วลองใหม่")
+            continue
+        except Exception as e:
+            print(f"เกิดข้อผิดพลาดในการอ่านข้อมูล: {e} (กรุณาลองใหม่)")
+            continue
+
+        # ลูปชั้นใน: วนถามเลือกอัลกอริทึมกับกราฟปัจจุบัน
+        while True:
+            print("\n==========================================")
+            print("เลือกอัลกอริทึมที่ต้องการรัน:")
+            print("1. Depth-First Search (DFS)")
+            print("2. Breadth-First Search (BFS)")
+            print("3. Dijkstra's Algorithm (หาเส้นทางสั้นที่สุด)")
+            print("4. Prim's Algorithm (หา MST)")
+            print("5. Kruskal's Algorithm (หา MST)")
+            print("6. เปลี่ยนไฟล์ / ป้อนข้อมูลกราฟใหม่")
+            print("0. ออกจากโปรแกรม")
+            print("==========================================")
+
+            choice = input("เลือกเมนู (0-6): ").strip()
+
+            if choice == "1":
+                start = get_valid_vertex(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): ", num_nodes)
+                order, tree = dfs_bfs.dfs(num_nodes, adj_list, start)
+                display_traversal_result("Depth-First Search (DFS)", order, tree)
+
+            elif choice == "2":
+                start = get_valid_vertex(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): ", num_nodes)
+                order, tree = dfs_bfs.bfs(num_nodes, adj_list, start)
+                display_traversal_result("Breadth-First Search (BFS)", order, tree)
+
+            elif choice == "3":
+                src = get_valid_vertex(f"ระบุจุดยอดต้นทาง (0 ถึง {num_nodes - 1}): ", num_nodes)
+                dst = get_valid_vertex(f"ระบุจุดยอดปลายทาง (0 ถึง {num_nodes - 1}): ", num_nodes)
+                path, total_weight = dijkstra.dijkstra(num_nodes, adj_list, src, dst)
+                display_dijkstra_result(src, dst, path, total_weight)
+
+            elif choice == "4":
+                start = get_valid_vertex(f"ระบุจุดยอดเริ่มต้น (0 ถึง {num_nodes - 1}): ", num_nodes)
+                mst_edges, total_weight = prim.prim_mst(num_nodes, adj_list, start)
+                display_mst_result("Prim's Algorithm", mst_edges, total_weight)
+
+            elif choice == "5":
+                mst_edges, total_weight = kruskal.kruskal_mst(num_nodes, edges)
+                display_mst_result("Kruskal's Algorithm", mst_edges, total_weight)
+
+            elif choice == "6":
+                # ออกจากลูปอัลกอริทึม เพื่อกลับไปถามโหลดไฟล์ใหม่
+                break
+
+            elif choice == "0":
+                print("จบการทำงานของโปรแกรม")
+                return
+            else:
+                print("เมนูไม่ถูกต้อง กรุณาเลือกเลข 0-6")
 
 
 if __name__ == "__main__":
